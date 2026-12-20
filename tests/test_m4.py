@@ -38,7 +38,7 @@ class QA(unittest.TestCase):
         r=self.write({'ObjectStates':[]}); before=self.p.read_bytes(); alias=self.p.with_name('alias.json'); os.link(self.p,alias)
         with self.assertRaises(FileExistsError): export_report(r,self.p,alias,'json')
         self.assertEqual(self.p.read_bytes(),before)
-        dest=self.p.with_name('new.txt'); export_report(r,self.p,dest,'txt'); self.assertTrue(dest.read_text().startswith('TTS Save Inspector — v1.0.0'))
+        dest=self.p.with_name('new.txt'); export_report(r,self.p,dest,'txt'); self.assertTrue(dest.read_text(encoding='utf-8').startswith('TTS Save Inspector — v1.0.0'))
         with self.assertRaises(FileExistsError): export_report(r,self.p,dest,'txt')
         with self.assertRaises(ValueError): export_report(r,self.p,self.p.with_name('invalid'),'csv')
     def test_gui_reload_and_dialogs(self):
