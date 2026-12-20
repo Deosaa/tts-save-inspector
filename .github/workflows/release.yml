@@ -1,0 +1,40 @@
+name: Windows release build
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -v
+      - run: python -m pip install -r requirements-build.txt
+      - run: python -m PyInstaller --noconfirm --clean --onedir --noupx --windowed --name TTSSaveInspector gui_entry.py
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $p = Start-Process dist/TTSSaveInspector/TTSSaveInspector.exe -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            $p.Refresh()
+            if ($p.HasExited) { throw 'Executable exited during startup' }
+          } finally {
+            if (!$p.HasExited) { Stop-Process -Id $p.Id -Force }
+          }
+          Copy-Item README.md, LICENSE -Destination dist/TTSSaveInspector
+          Compress-Archive -Path dist/TTSSaveInspector -DestinationPath TTSSaveInspector-Windows.zip
+          $hash = (Get-FileHash TTSSaveInspector-Windows.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  TTSSaveInspector-Windows.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TTSSaveInspector-Windows
+          path: |
+            TTSSaveInspector-Windows.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
